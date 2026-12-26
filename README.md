@@ -9,6 +9,7 @@ The original site is retained and extended in place. The UI continues to use the
 3. Run `npm install`, then `npm start`.
 4. Open `http://localhost:3000`. The Express server serves `index.html`, `profile.html`, `admin.html`, assets, and the authenticated REST API. Without the Supabase environment variables, static pages and `/api/health` still run; authenticated API routes return a JSON 503 until configured.
 5. To check JavaScript syntax, run `npm run check`.
+6. RSS aggregation uses the `rss-parser` dependency, installed by `npm install` / `npm ci`.
 
 The public news CRUD, comments, likes, media operations, and admin user list use the Supabase browser SDK with user sessions and database RLS; the user-list RPC checks administrator access in the database. The Express API exposes health, the current user's own profile, and user moderation. Requests requiring a user must include that user's Supabase access token. User blocking additionally requires the server-only service-role key.
 
@@ -18,6 +19,8 @@ The public news CRUD, comments, likes, media operations, and admin user list use
 2. In **Authentication → URL Configuration**, set the production Site URL and allow the exact root callback URL for the deployed site (for example `https://your-site.example/`) and `http://localhost:3000/`. Registration confirmation and password recovery both return to that URL. Email changes use the same verified-email redirect.
 3. Configure Auth email confirmation and delivery/SMTP in the Supabase Dashboard. This UI uses email/password Auth; phone login is not enabled. The `SUPABASE_PUBLISHABLE_KEY` is safe for browser use only because RLS is enabled.
 4. SQL creates the public `wm-media` Storage bucket with a 100 MiB object cap and image/video MIME allowlist. Public news media is readable; users can manage files only in their own `avatars/<auth-user-id>/` path, and administrators can manage files in `news/` and AI avatars.
+5. After applying `supabase.sql` and (for an existing installation) `supabase/fix_database.sql`, run `supabase/news_aggregator.sql` in the Supabase SQL Editor. This additive migration creates admin-only feed management, external article metadata/deduplication, inactive BBC News World and Al Jazeera sample feeds, and blocks comments on external articles. Activate a sample feed from the dashboard only after reviewing it.
+6. Run `supabase/fix_news_permissions.sql` last. It restores public read access to published news and categories, keeps drafts and all news/category writes administrator-only, and limits external-feed access to administrators. It enables RLS and does not change existing rows.
 
 ## The three administrator accounts
 
@@ -65,6 +68,14 @@ The public news CRUD, comments, likes, media operations, and admin user list use
 2. In Render, set `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `PUBLIC_SITE_URL`, and `SUPABASE_SERVICE_ROLE_KEY` as environment values. Keep the service-role key private; do not put it in GitHub or `admin.html`.
 3. After deployment, copy the Render service's `https://….onrender.com` URL. It is different from the GitHub Pages URL.
 4. Set the `wm-api-url` meta tag in `admin.html` and the `wm-public-url` meta tag in `index.html` to that Render URL, then push the frontend change so GitHub Pages redeploys. Shared post URLs will then open on Express, where their Open Graph metadata is generated. The Blueprint already allows the GitHub Pages origin through `CORS_ORIGINS`.
+
+## News aggregator
+
+- In `/admin.html`, open **News feeds** to add, edit, enable/disable, or delete RSS/Atom sources. The ordinary news list shows internal articles by default; its External news filter shows fetched entries.
+- The server fetcher uses the private `SUPABASE_SERVICE_ROLE_KEY`; never put that key in browser code. Set `NEWS_FETCH_INTERVAL_MINUTES` to a positive whole number (default `15`). With the service-role key configured, the Express process fetches immediately at startup and then at that interval. Without it, scheduling stays disabled and is reported in the server log.
+- To run a fetch manually, configure `.env` with `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`, activate one or more feeds, then run `npm run fetch:news`. Each feed reports its own error; failed feeds update `last_error` without stopping other feeds.
+- Fetch requests use a 10-second timeout, a project User-Agent, and a 5 MB response limit. Imported summaries are stripped of markup and capped at 300 characters; source links are deduplicated, and the full source article is not stored. Images use feed media/enclosure/embedded Open Graph metadata or the site's `og-image.jpg` placeholder.
+- On Render, set `SUPABASE_SERVICE_ROLE_KEY` and optionally override `NEWS_FETCH_INTERVAL_MINUTES`; the Blueprint's default is 15 minutes. Keep one active server instance for a single predictable scheduler.
 
 ## Delivered behavior and test limits
 

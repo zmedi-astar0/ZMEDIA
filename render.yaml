@@ -15,5 +15,7 @@ services:
         sync: false
       - key: SUPABASE_SERVICE_ROLE_KEY
         sync: false
+      - key: NEWS_FETCH_INTERVAL_MINUTES
+        value: "15"
       - key: CORS_ORIGINS
         value: https://youremoaz-sys.github.io

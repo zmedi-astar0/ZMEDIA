@@ -179,3 +179,6 @@ a{color:inherit;text-decoration:none}button{font:inherit;color:inherit;cursor:po
 @media(max-width:360px){.admin-bottom-nav .admin-nav-item{font-size:.58rem}.admin-bottom-nav .admin-nav-item svg{width:18px;height:18px}}
 @media(prefers-reduced-motion:reduce){.admin-nav-item,.admin-bottom-nav,.admin-more-menu{transition:none!important;animation:none!important}}
 @media(max-width:760px),(prefers-reduced-motion:reduce){.admin-sidebar,.admin-bottom-nav,.wm-upload-dialog,.gate,.ai-card{backdrop-filter:none;-webkit-backdrop-filter:none}}
+.feed-row>span:first-child{display:grid;gap:3px;overflow-wrap:anywhere}
+.feed-row small{color:var(--mut)}
+.feed-row .feed-error{color:#ff7b7b}

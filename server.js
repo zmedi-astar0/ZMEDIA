@@ -9,6 +9,7 @@ import { rateLimit } from "express-rate-limit";
 import helmet from "helmet";
 import { createClient } from "@supabase/supabase-js";
 import WebSocket from "ws";
+import { fetchActiveFeeds } from "./services/news-aggregator.js";
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.join(root, ".env") });
@@ -29,6 +30,11 @@ const serviceClient = supabaseUrl && serviceRoleKey
       realtime: { transport: WebSocket },
     })
   : null;
+const fetchIntervalMinutes = Number(process.env.NEWS_FETCH_INTERVAL_MINUTES || 15);
+if (!Number.isSafeInteger(fetchIntervalMinutes) || fetchIntervalMinutes < 1
+  || fetchIntervalMinutes * 60_000 > 2_147_483_647) {
+  throw new Error("NEWS_FETCH_INTERVAL_MINUTES must be a positive integer within the timer limit.");
+}
 const allowedOrigins = new Set(
   (process.env.CORS_ORIGINS || "")
     .split(",")
@@ -360,5 +366,31 @@ app.listen(port, "0.0.0.0", () => {
   console.log(`Z MEDIA listening on port ${port}`);
   if (!supabaseUrl || !publishableKey) {
     console.warn("Supabase is not configured; authenticated API routes will return 503.");
+  }
+  if (serviceClient) {
+    let fetchRunning = false;
+    const runFeedFetch = async () => {
+      if (fetchRunning) {
+        console.warn("Skipping scheduled news fetch because the previous run is still active.");
+        return;
+      }
+      fetchRunning = true;
+      try {
+        const results = await fetchActiveFeeds(serviceClient);
+        for (const result of results) {
+          if (result.error) console.error(`Scheduled news fetch failed for "${result.feed}": ${result.error}`);
+          else console.log(`Scheduled news fetch completed for "${result.feed}": ${result.processed} entries processed.`);
+        }
+      } catch (error) {
+        console.error("Scheduled news fetch could not start:", error.message);
+      } finally {
+        fetchRunning = false;
+      }
+    };
+    console.log(`External news fetch is enabled every ${fetchIntervalMinutes} minute(s).`);
+    void runFeedFetch();
+    setInterval(runFeedFetch, fetchIntervalMinutes * 60_000);
+  } else {
+    console.warn("External news scheduler is disabled; configure SUPABASE_SERVICE_ROLE_KEY to enable it.");
   }
 });
