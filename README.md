@@ -15,12 +15,11 @@ The public news CRUD, comments, likes, media operations, and admin user list use
 
 ## Supabase SQL and Auth
 
-1. Review and run the complete `supabase.sql` file in the Supabase SQL Editor as the project owner. It is additive and safe to re-run for the existing database schema; it does not drop existing tables or user data. It provisions the profile, administrator, category, news, comment, like, view-deduplication, statistics, RLS, Storage, and post-watermark setup. It also enrolls comments in `supabase_realtime` when that publication exists.
+1. Review and run `ZMEDIA_COMPLETE_DATABASE.sql` in the Supabase SQL Editor as the project owner. It bundles the base schema, compatibility repairs, external-news schema, and final permissions in execution order. It does not drop tables, columns, or existing rows; built-in categories and AI topics are inserted only when missing, and no sample feeds, users, or articles are inserted.
 2. In **Authentication → URL Configuration**, set the production Site URL and allow the exact root callback URL for the deployed site (for example `https://your-site.example/`) and `http://localhost:3000/`. Registration confirmation and password recovery both return to that URL. Email changes use the same verified-email redirect.
 3. Configure Auth email confirmation and delivery/SMTP in the Supabase Dashboard. This UI uses email/password Auth; phone login is not enabled. The `SUPABASE_PUBLISHABLE_KEY` is safe for browser use only because RLS is enabled.
 4. SQL creates the public `wm-media` Storage bucket with a 100 MiB object cap and image/video MIME allowlist. Public news media is readable; users can manage files only in their own `avatars/<auth-user-id>/` path, and administrators can manage files in `news/` and AI avatars.
-5. After applying `supabase.sql` and (for an existing installation) `supabase/fix_database.sql`, run `supabase/news_aggregator.sql` in the Supabase SQL Editor. This additive migration creates admin-only feed management, external article metadata/deduplication, inactive BBC News World and Al Jazeera sample feeds, and blocks comments on external articles. Activate a sample feed from the dashboard only after reviewing it.
-6. Run `supabase/fix_news_permissions.sql` last. It restores public read access to published news and categories, keeps drafts and all news/category writes administrator-only, and limits external-feed access to administrators. It enables RLS and does not change existing rows.
+5. `ZMEDIA_COMPLETE_DATABASE.sql` includes all project database components. Do not separately run the component SQL files when using this complete file.
 
 ## The three administrator accounts
 
@@ -58,9 +57,9 @@ The public news CRUD, comments, likes, media operations, and admin user list use
 
 - The home page includes standard Open Graph and Twitter metadata plus the Z MEDIA favicon/social image. When Express serves `/?article=<uuid>`, it reads that published article from Supabase and returns article-specific title, description, canonical URL, and public Storage image in the HTML response, before browser JavaScript runs. Keep the public website on this Node server (or proxy its root requests through it) for per-post previews; a static-only host cannot generate dynamic per-article metadata.
 - A shared post URL keeps the article UUID in the `article` query parameter. The browser loads that exact published row even when it is older than the first paginated page.
-- `supabase.sql` defines persistent comments, unique per-user post likes (`wm_news_likes` primary key on article/user), comment and post statistics, RLS permissions, storage, and optional comments Realtime enrollment. Reapply the complete SQL after deploying this update: it replaces the comment-page RPC with offset pagination and adds a trigger/RLS guard that limits replies to one level without deleting comments.
+- `ZMEDIA_COMPLETE_DATABASE.sql` defines persistent comments, unique per-user post likes (`wm_news_likes` primary key on article/user), comment and post statistics, RLS permissions, storage, and optional comments Realtime enrollment. It includes the component migrations and can be reapplied without dropping existing tables or rows.
 - The SQL setup is intentionally additive and preserves existing users, posts, and comments. Do not drop/recreate the database to install it; a reset would permanently erase accounts, posts, likes, comments, and media references.
-- For an existing installation, run `supabase/fix_database.sql` after `supabase.sql` in the Supabase SQL Editor. The migration checks for the project's existing `wm_*` base tables before applying comment pagination, one-level reply enforcement, RLS/grants, query indexes, and idempotent view counting. It does not create unused `posts`, `post_images`, or notifications tables. Review the migration output for errors before deploying the matching frontend.
+- The database follows the features actually implemented in the project. Images are stored in the `wm-media` Storage bucket and article path columns; user theme preferences remain browser-local. No unused follows, notifications, or parallel post/image tables are created.
 
 ### Deploying the API on Render
 
