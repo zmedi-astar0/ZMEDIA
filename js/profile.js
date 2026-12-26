@@ -1,3 +1,5 @@
+import supabaseConfig from "./supabase-config.js";
+
 const $ = (selector) => document.querySelector(selector);
 const root = document.documentElement;
 const copy = {
@@ -63,9 +65,7 @@ $("#profile-signout").textContent = text.signOut;
 document.querySelector("[data-profile-home]").textContent = text.home;
 status(text.loading);
 
-const SUPABASE_URL = "https://jntlxhkftcdbepkfppdi.supabase.co";
-const SUPABASE_KEY = "sb_publishable_KIyYdrrserJ07BVMm8BDhw_Phb-X7No";
-const sb = window.supabase?.createClient(SUPABASE_URL, SUPABASE_KEY);
+const sb = window.supabase?.createClient(supabaseConfig.url, supabaseConfig.publishableKey);
 if (!sb) {
   status(text.error);
 } else {

@@ -10,7 +10,7 @@
     "start": "node server.js",
     "fetch:news": "node scripts/fetch-news.js",
     "test": "node --test",
-    "check": "node --check server.js && node --check services/news-aggregator.js && node --check scripts/fetch-news.js && node --check js/app.js && node --check js/admin.js && node --check js/profile.js && node --check js/media-upload.js"
+    "check": "node --check server.js && node --check services/news-aggregator.js && node --check scripts/fetch-news.js && node --check js/supabase-config.js && node --check js/app.js && node --check js/admin.js && node --check js/profile.js && node --check js/media-upload.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.109.0",

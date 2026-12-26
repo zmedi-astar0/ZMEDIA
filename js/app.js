@@ -1,5 +1,7 @@
+import supabaseConfig from "./supabase-config.js";
+
 const $=s=>document.querySelector(s),R=document.documentElement;
-const SUPABASE_URL="https://jntlxhkftcdbepkfppdi.supabase.co",SUPABASE_KEY="sb_publishable_KIyYdrrserJ07BVMm8BDhw_Phb-X7No";
+const SUPABASE_URL=supabaseConfig.url,SUPABASE_KEY=supabaseConfig.publishableKey;
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let currentUser=null,currentProfile=null,currentAdmin=null,currentLegalConsent=null,newsStats={},categoryNames=[],categoryRows=[],publicAdmins=[],publicAgents=[],newsSearch="",newsCategory="",commentsRequest=0,pendingInteraction=null,savedArticleIds=new Set(),profileTab="posts",activeCommentsChannel=null,activeCommentsRoot=null,commentsChannelGeneration=0,commentRefreshTimer=null,viewedArticleIds=new Set(),newsOffset=0,hasMoreNews=false,newsPageBusy=false,avatarPreviewUrl=null,newsLoadPromise=null,fallbackVisitorId=null,spyFrame=0;
 const NEWS_PAGE_SIZE=12;

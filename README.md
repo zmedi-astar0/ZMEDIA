@@ -5,9 +5,9 @@ The original site is retained and extended in place. The UI continues to use the
 ## Run locally
 
 1. Install Node.js 20 or newer.
-2. Copy `.env.example` to `.env` and set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` for the project. These are the public Supabase URL and publishable client key; do not use a secret or service-role key.
+2. The browser URL and publishable key are configured once in `js/supabase-config.js`. That publishable key is public; database RLS is the security boundary. Do not put a service-role key in this file.
 3. Run `npm install`, then `npm start`.
-4. Open `http://localhost:3000`. The Express server serves `index.html`, `profile.html`, `admin.html`, assets, and the authenticated REST API. Without the Supabase environment variables, static pages and `/api/health` still run; authenticated API routes return a JSON 503 until configured.
+4. Open `http://localhost:3000`. The Express server serves `index.html`, `profile.html`, `admin.html`, assets, and its API. `/api/health` works without server secrets; API operations that require an authenticated user need the caller's Supabase access token.
 5. To check JavaScript syntax, run `npm run check`.
 6. RSS aggregation uses the `rss-parser` dependency, installed by `npm install` / `npm ci`.
 
@@ -16,8 +16,8 @@ The public news CRUD, comments, likes, media operations, and admin user list use
 ## Supabase SQL and Auth
 
 1. Review and run `ZMEDIA_COMPLETE_DATABASE.sql` in the Supabase SQL Editor as the project owner. It bundles the base schema, compatibility repairs, external-news schema, and final permissions in execution order. It does not drop tables, columns, or existing rows; built-in categories and AI topics are inserted only when missing, and no sample feeds, users, or articles are inserted.
-2. In **Authentication → URL Configuration**, set the production Site URL and allow the exact root callback URL for the deployed site (for example `https://your-site.example/`) and `http://localhost:3000/`. Registration confirmation and password recovery both return to that URL. Email changes use the same verified-email redirect.
-3. Configure Auth email confirmation and delivery/SMTP in the Supabase Dashboard. This UI uses email/password Auth; phone login is not enabled. The `SUPABASE_PUBLISHABLE_KEY` is safe for browser use only because RLS is enabled.
+2. In **Authentication → URL Configuration**, set the Site URL and allow `https://youremoaz-sys.github.io/WARM_MEDIA/` and `http://localhost:3000/`. Registration confirmation and password recovery return to the requested URL. Email changes use the same verified-email redirect.
+3. Configure Auth email confirmation and delivery/SMTP in the Supabase Dashboard. This UI uses email/password Auth; phone login is not enabled. The publishable key is safe for browser use because RLS is enabled.
 4. SQL creates the public `wm-media` Storage bucket with a 100 MiB object cap and image/video MIME allowlist. Public news media is readable; users can manage files only in their own `avatars/<auth-user-id>/` path, and administrators can manage files in `news/` and AI avatars.
 5. `ZMEDIA_COMPLETE_DATABASE.sql` includes all project database components. Do not separately run the component SQL files when using this complete file.
 
@@ -48,7 +48,7 @@ The public news CRUD, comments, likes, media operations, and admin user list use
 
 ## Express deployment
 
-- Deploy `server.js` on a Node.js host with the project files, run `npm ci` after committing `package-lock.json`, and set the variables in `.env.example` in the host's environment. Keep `.env` private.
+- Deploy `server.js` on a Node.js host with the project files and run `npm ci`. Add only the optional server settings from `.env.example` to the host environment; the public Supabase connection is loaded from `js/supabase-config.js`. Keep `.env` private.
 - Set `PUBLIC_SITE_URL` to the canonical public origin (for example `https://zmedia.example`). The Node server uses it for canonical and Open Graph URLs; if omitted, it uses the incoming request origin.
 - Serve the frontend from the same Express origin where possible. If a static host such as GitHub Pages serves the UI separately, deploy Express on a Node-capable host, set `CORS_ORIGINS` to the exact static-site origin, set `<meta name="wm-api-url" content="https://your-api-host">` in `admin.html` for user blocking, and set `wm-public-url` in `index.html` to the Express public origin so shared post links resolve to server-rendered metadata. Add that origin to Supabase Auth's allowed redirect URLs.
 - Set `PORT` to the host-provided port. The API rate-limits requests. The service-role key is only needed server-side for user moderation; never expose it to the browser. Account passwords are handled by Supabase Auth.
@@ -64,7 +64,7 @@ The public news CRUD, comments, likes, media operations, and admin user list use
 ### Deploying the API on Render
 
 1. Push this repository to GitHub and create a Render Blueprint from it; Render will use `render.yaml`.
-2. In Render, set `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `PUBLIC_SITE_URL`, and `SUPABASE_SERVICE_ROLE_KEY` as environment values. Keep the service-role key private; do not put it in GitHub or `admin.html`.
+2. In Render, set `PUBLIC_SITE_URL` and the server-only `SUPABASE_SERVICE_ROLE_KEY` as environment values when those features are needed. The service-role key must never be placed in GitHub, a static page, or browser JavaScript.
 3. After deployment, copy the Render service's `https://….onrender.com` URL. It is different from the GitHub Pages URL.
 4. Set the `wm-api-url` meta tag in `admin.html` and the `wm-public-url` meta tag in `index.html` to that Render URL, then push the frontend change so GitHub Pages redeploys. Shared post URLs will then open on Express, where their Open Graph metadata is generated. The Blueprint already allows the GitHub Pages origin through `CORS_ORIGINS`.
 
@@ -72,7 +72,7 @@ The public news CRUD, comments, likes, media operations, and admin user list use
 
 - In `/admin.html`, open **News feeds** to add, edit, enable/disable, or delete RSS/Atom sources. The ordinary news list shows internal articles by default; its External news filter shows fetched entries.
 - The server fetcher uses the private `SUPABASE_SERVICE_ROLE_KEY`; never put that key in browser code. Set `NEWS_FETCH_INTERVAL_MINUTES` to a positive whole number (default `15`). With the service-role key configured, the Express process fetches immediately at startup and then at that interval. Without it, scheduling stays disabled and is reported in the server log.
-- To run a fetch manually, configure `.env` with `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`, activate one or more feeds, then run `npm run fetch:news`. Each feed reports its own error; failed feeds update `last_error` without stopping other feeds.
+- To run a fetch manually, configure `.env` with `SUPABASE_SERVICE_ROLE_KEY`, activate one or more feeds, then run `npm run fetch:news`. The project URL comes from `js/supabase-config.js`. Each feed reports its own error; failed feeds update `last_error` without stopping other feeds.
 - Fetch requests use a 10-second timeout, a project User-Agent, and a 5 MB response limit. Imported summaries are stripped of markup and capped at 300 characters; source links are deduplicated, and the full source article is not stored. Images use feed media/enclosure/embedded Open Graph metadata or the site's `og-image.jpg` placeholder.
 - On Render, set `SUPABASE_SERVICE_ROLE_KEY` and optionally override `NEWS_FETCH_INTERVAL_MINUTES`; the Blueprint's default is 15 minutes. Keep one active server instance for a single predictable scheduler.
 

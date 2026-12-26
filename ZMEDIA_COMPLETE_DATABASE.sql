@@ -1210,15 +1210,6 @@ $$;
 
 -- Count one view per signed-in account or persistent anonymous browser ID.
 -- This is additive: existing view_count values and all user data are retained.
-create table if not exists public.wm_news_views (
-  article_id uuid not null references public.wm_news_articles(id) on delete cascade,
-  viewer_id uuid not null,
-  is_authenticated boolean not null,
-  created_at timestamptz not null default now(),
-  primary key (article_id, viewer_id, is_authenticated)
-);
-create index if not exists wm_news_views_article_created_idx
-  on public.wm_news_views (article_id, created_at desc);
 alter table public.wm_news_views enable row level security;
 revoke all on public.wm_news_views from anon, authenticated, public;
 
@@ -1771,11 +1762,6 @@ do $$
 declare
   existing_policy record;
 begin
-  if to_regclass('public.wm_external_feeds') is null then
-    return;
-  end if;
-
-  alter table public.wm_external_feeds enable row level security;
   for existing_policy in
     select policyname
     from pg_policies
@@ -1787,13 +1773,13 @@ begin
       existing_policy.policyname
     );
   end loop;
-
-  create policy "Admins manage external feeds" on public.wm_external_feeds
-    for all to authenticated
-    using (public.wm_is_admin())
-    with check (public.wm_is_admin());
-
-  revoke all on table public.wm_external_feeds from public, anon, authenticated;
-  grant select, insert, update, delete on table public.wm_external_feeds to authenticated;
 end;
 $$;
+
+alter table public.wm_external_feeds enable row level security;
+revoke all on table public.wm_external_feeds from public, anon, authenticated;
+grant select, insert, update, delete on table public.wm_external_feeds to authenticated;
+create policy "Admins manage external feeds" on public.wm_external_feeds
+  for all to authenticated
+  using (public.wm_is_admin())
+  with check (public.wm_is_admin());

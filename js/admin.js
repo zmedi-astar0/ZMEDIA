@@ -1,5 +1,7 @@
+import supabaseConfig from "./supabase-config.js";
+
 const $=s=>document.querySelector(s),R=document.documentElement;
-const SUPABASE_URL="https://jntlxhkftcdbepkfppdi.supabase.co",SUPABASE_KEY="sb_publishable_KIyYdrrserJ07BVMm8BDhw_Phb-X7No";
+const SUPABASE_URL=supabaseConfig.url,SUPABASE_KEY=supabaseConfig.publishableKey;
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const configuredApiBase=document.querySelector('meta[name="wm-api-url"]')?.content.trim().replace(/\/$/,"")||"";
 const API_BASE=configuredApiBase||location.origin;
