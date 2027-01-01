@@ -1,0 +1,30 @@
+name: Fetch external news
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+  push:
+    paths: [data/feeds.json, scripts/build-feed.js, .github/workflows/fetch-news.yml]
+permissions:
+  contents: write
+concurrency:
+  group: fetch-news
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci --omit=dev
+      - run: node scripts/build-feed.js
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/external-news.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Update external news"
+          git pull --rebase
+          git push

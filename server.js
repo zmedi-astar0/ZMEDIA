@@ -334,6 +334,7 @@ app.use(
     maxAge: "1h",
   }),
 );
+app.use("/data", express.static(path.join(root, "data"), { maxAge: "5m" }));
 app.get("/hm-logo.svg", (_req, res) => {
   res.sendFile(path.join(root, "hm-logo.svg"));
 });
