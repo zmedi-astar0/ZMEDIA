@@ -46,8 +46,12 @@
 <h1 data-t="h1"></h1><p data-t="sub"></p>
 <div><a class="btn" href="#latest" data-t="cta"></a></div>
 </div>
+<aside class="ad-slot" data-ad-slot="top" hidden></aside>
 <section id="latest"><h2 data-t="latest"></h2><div id="news-tools"><input id="news-search" type="search" placeholder="ابحث في الأخبار"><div class="category-picker" id="category-picker"><button id="category-trigger" type="button" aria-expanded="false" aria-controls="category-menu"><span id="category-selected">كل التصنيفات</span><span aria-hidden="true">⌄</span></button><div id="category-menu" class="category-menu" hidden></div></div><select id="news-category" hidden aria-hidden="true"></select></div><div class="grid" id="g1"></div><button class="btn ghost" id="news-load-more" type="button" hidden></button></section>
+<aside class="ad-slot" data-ad-slot="middle" hidden></aside>
+<section id="feed" hidden><h2>أخبار من حول العالم</h2><div class="grid" id="feed-grid"></div><button class="btn ghost" id="feed-more" type="button" hidden>المزيد</button></section>
 <section id="world"><h2 data-t="world"></h2><div class="grid" id="g2"></div></section>
+<aside class="ad-slot" data-ad-slot="bottom" hidden></aside>
 </div></main>
 <footer><div class="wrap"><div class="logo" style="font-size:.7rem;margin-bottom:10px"><span class="brand-wordmark"><svg class="brand-z" viewBox="0 0 58 56" aria-hidden="true"><path d="M5 7h48L7 47h50"></path></svg><span class="brand-nm">MEDIA</span></span></div><span data-t="ft"></span></div></footer>
 
@@ -66,5 +70,6 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.109.0/dist/umd/supabase.js" integrity="sha384-QBRYTjAPttRJE6VS+3BZ2pbh2K1WYNBwquAji9CwlJx1Uwk9QxbOQ5GpBhBoj1xg" crossorigin="anonymous"></script>
     <script src="js/media-upload.js"></script>
     <script type="module" src="js/app.js?v=z-media-inline-comments-1"></script>
+    <script type="module" src="js/feeds.js"></script>
 </body>
 </html>
