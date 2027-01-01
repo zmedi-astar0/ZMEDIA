@@ -19,8 +19,6 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci --omit=dev
-      - name: Check source connection
-        run: curl -sSIL --max-time 40 -A "ZMEDIA-NewsAggregator/1.0" https://ar.globalvoices.org/feed/ || true
       - run: node scripts/build-feed.js
       - run: |
           git config user.name "github-actions[bot]"

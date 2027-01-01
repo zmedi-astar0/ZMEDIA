@@ -38,10 +38,19 @@ async function main() {
   const items = [];
   for (const feed of feeds) {
     try {
-      const response = await fetch(feed.url, {
-        headers: { "User-Agent": "ZMEDIA-NewsAggregator/1.0" },
-        signal: AbortSignal.timeout(20_000),
-      });
+      let response;
+      for (let attempt = 1; ; attempt += 1) {
+        try {
+          response = await fetch(feed.url, {
+            headers: { "User-Agent": "ZMEDIA-NewsAggregator/1.0" },
+            signal: AbortSignal.timeout(30_000),
+          });
+          break;
+        } catch (error) {
+          if (attempt === 3) throw error;
+          await new Promise((resolve) => setTimeout(resolve, 10_000));
+        }
+      }
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const parsed = await parser.parseString(await response.text());
       const rows = (parsed.items || []).map((entry) => toItem(entry, feed)).filter(Boolean).slice(0, PER_FEED);
