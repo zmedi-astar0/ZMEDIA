@@ -48,7 +48,7 @@ async function main() {
       console.log(`${feed.source}: ${rows.length}`);
       items.push(...rows);
     } catch (error) {
-      console.error(`${feed.source}: ${error.message}`);
+      console.error(`${feed.source}: ${error.message} ${error.cause?.code || error.cause?.message || ""}`);
     }
   }
   // لو كل المصادر وقعت، سيب آخر أخبار محفوظة زي ما هي
